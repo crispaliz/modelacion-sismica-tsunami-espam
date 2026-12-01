@@ -97,3 +97,49 @@ def test_subfalla_que_asoma_se_recorta():
     LON, LAT = dfm.malla((-80.5, -79.5, -0.5, 0.5), 0.02)
     uz = s.desplazamiento(LON, LAT)[2]
     assert np.all(np.isfinite(uz)) and 0.1 < np.abs(uz).max() < 2.0
+
+
+# ---------------------------------------------------------------------------
+# Escenario de la localidad (práctica 2 de la Unidad 2)
+# ---------------------------------------------------------------------------
+from deformacion import escenario as esc  # noqa: E402
+
+
+def test_tiempo_de_viaje_profundidad_constante():
+    s = np.linspace(-200, 0, 401); h = np.full_like(s, 4000.0)
+    t = esc.tiempo_de_viaje(s, h, -200, 0)
+    assert abs(t - 200e3 / np.sqrt(9.81 * 4000)) < 1.0
+
+
+def test_onda_1d_se_reparte_en_dos_mitades_y_viaja_a_c():
+    s = np.arange(-1500.0, 0.5, 2.0); h = np.full_like(s, 4000.0)
+    eta0 = np.exp(-((s + 750) / 30.0) ** 2)
+    c = np.sqrt(9.81 * 4000)
+    t_fin = 300e3 / c                                 # cada frente recorre 300 km
+    r = esc.onda_larga_1d(s, h, eta0, t_fin, instantes_s=[t_fin])
+    foto = list(r["fotos"].values())[0]
+    der = foto[s > -750]; izq = foto[s < -750]
+    assert abs(der.max() - 0.5) < 0.05 and abs(izq.max() - 0.5) < 0.05
+    assert abs(s[s > -750][np.argmax(der)] - (-450)) < 10
+
+
+def test_primer_arribo_detecta_retiro():
+    t = np.linspace(0, 3600, 3601)
+    serie = -0.5 * np.exp(-((t - 1200) / 120.0) ** 2) + 1.0 * np.exp(-((t - 1500) / 120.0) ** 2)
+    ta, pol, mx, mn = esc.primer_arribo(t, serie)
+    assert pol == "baja" and 800 < ta < 1200 and mx > 0.9 and mn < -0.4
+
+
+def test_area_bajo_nivel_con_hundimiento():
+    lon, lat = np.meshgrid(np.linspace(-80, -79.9, 11), np.linspace(0, 0.1, 11))
+    z = np.tile(np.linspace(-2, 3, 11), (11, 1))
+    antes, despues = esc.area_bajo_nivel(lon, lat, z, np.full_like(z, -1.0), [1.0])
+    assert despues[0] > antes[0]
+
+
+def test_perfil_hacia_y_costa():
+    s, lon, lat, d = esc.perfil_hacia(-80.0, 0.0, -81.0, 0.0, mas_alla_km=50, tierra_km=10)
+    assert abs(d - 111.3) < 1.5 and lon[0] < -81.0 and abs(s[np.argmin(np.abs(s))]) <= 0.5
+    z = np.where(s < -5, -100.0, 10.0)
+    sc, ic = esc.posicion_costa(s, z)
+    assert sc < -5 and z[ic] < 0

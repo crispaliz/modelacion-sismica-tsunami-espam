@@ -13,6 +13,7 @@ Todo el contenido es público. Los cuadernos corren en Google Colab con una cuen
 | `Cap1_fuente_sismica.ipynb` | Capítulo 1 del proyecto integrador: datos del USGS y Global CMT, comparación entre agencias, pelotas de playa, réplicas, mapa tectónico, dimensiones de la ruptura, deslizamiento y ficha de la fuente en CSV | [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/crispaliz/modelacion-sismica-tsunami-espam/blob/main/cuadernos/Cap1_fuente_sismica.ipynb) |
 | `Practica_consolidacion_Okada_IRD505.ipynb` | De la ficha de la fuente a la deformación: modelo de Okada (1985), mapa de Uz, perfil por la localidad, validación, sensibilidad y condición inicial del tsunami. Lee la ficha desde el CSV del Capítulo 1 | [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/crispaliz/modelacion-sismica-tsunami-espam/blob/main/cuadernos/Practica_consolidacion_Okada_IRD505.ipynb) |
 | `Cap2_deformacion_cosismica.ipynb` | Capítulo 2 (Unidad 2): de la falla finita del USGS a la condición inicial del tsunami. Geometría en profundidad, rectángulo uniforme frente a falla finita, rigidez variable, cinemática animada de la ruptura, aporte horizontal (Tanioka y Satake) y filtro de Kajiura, validación con observaciones, sensibilidad y exportación para GeoClaw. Incluye la bitácora de decisiones, el diagnóstico y el cierre metacognitivo de la habilidad *resolución de problemas complejos* | [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/crispaliz/modelacion-sismica-tsunami-espam/blob/main/cuadernos/Cap2_deformacion_cosismica.ipynb) |
+| `Practica2_U2_escenario_localidad.ipynb` | Práctica 2 de la Unidad 2 (cierre): escenario de deformación de la localidad. Cambio permanente del nivel relativo del mar, costa a 15″ antes y después del sismo, terreno bajo el nivel de la pleamar, ancho de la onda inicial frente a la profundidad (λ/h), tiempo de viaje con c = √(g h) y modelo lineal de onda larga en 1D con mareógrafo virtual (reparto de η0, polaridad, primera subida). Produce la ficha de escenario de la localidad; enlace con la Unidad 3 | [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/crispaliz/modelacion-sismica-tsunami-espam/blob/main/cuadernos/Practica2_U2_escenario_localidad.ipynb) |
 | `DOCENTE_preparar_datos_U2.ipynb` | Uso docente: descarga para los 11 eventos la falla finita y el tensor del USGS, la batimetría ETOPO 2022 (regional y costera) y Slab2, y los deja en `datos/eventos/` | [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/crispaliz/modelacion-sismica-tsunami-espam/blob/main/cuadernos/DOCENTE_preparar_datos_U2.ipynb) |
 | `DOCENTE_preparar_respaldo.ipynb` | Uso docente: descarga y empaqueta la copia de respaldo de los datos de los 11 eventos | [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/crispaliz/modelacion-sismica-tsunami-espam/blob/main/cuadernos/DOCENTE_preparar_respaldo.ipynb) |
 
@@ -59,6 +60,7 @@ La carpeta `datos/` guarda copias de los límites de placa y de la costa, y en `
 | `slab2_profundidad.grd` | Profundidad de la placa subducida (si se pudo descargar) | USGS Slab2 |
 | `observaciones.csv` | Desplazamientos medidos (GPS, InSAR, costa): los completan los grupos con su fuente | Literatura |
 | `modelo_U2/` | Resultados del Capítulo 2: dtopo de GeoClaw, η0, campos en NetCDF y resumen | Cuaderno del Capítulo 2 |
+| `escenario_U2/` | Ficha de escenario de la localidad (PNG, JSON) y tablas (perfil, mareógrafo virtual, área bajo el nivel) | Cuaderno de la práctica 2 |
 
 ## Código (`src/deformacion/`)
 
@@ -73,6 +75,7 @@ Paquete de Python del curso, sin dependencias fuera de las de Colab:
 | `analisis.py` | Mallas, planos nodales, perfiles, métricas y validación |
 | `datos.py` | Descarga y lectura de los datos de cada evento |
 | `exportar.py` | dtopo y topo de GeoClaw (tipo 3), NetCDF y NPZ |
+| `escenario.py` | Escenario de la localidad: nivel relativo del mar, área bajo un nivel, perfil fuente → localidad, tiempo de viaje por rayo y ecuaciones lineales de onda larga en 1D |
 
 Pruebas: `python -m pytest tests/`.
 

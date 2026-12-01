@@ -11,6 +11,7 @@ analisis    Mallas, planos nodales, perfiles, métricas y validación.
 datos       Descarga y lectura de datos por evento (USGS, ETOPO 2022, Slab2).
 exportar    dtopo/topo de GeoClaw, NetCDF y NPZ para las Unidades 3 y 4.
 eventos     Catálogo de eventos y localidades del curso.
+escenario   Escenario de la localidad: nivel relativo del mar, tiempo de viaje y onda larga 1D.
 """
 from .okada import okada85
 from .fuentes import (Subfalla, Falla, falla_uniforme, subdividir, leer_param_usgs, leer_fsp,
@@ -22,4 +23,6 @@ from .analisis import (malla, interpolar_malla, elegir_plano, falla_desde_tensor
                        perfil, metricas, cruces_de_cero, validar)
 from .eventos import EVENTOS, LOCALIDADES, PREGUNTA_U2, slug, region_sugerida
 
-__version__ = "0.2.0"
+from . import escenario
+
+__version__ = "0.3.0"
