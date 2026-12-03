@@ -238,3 +238,117 @@ def primer_arribo(t, serie, umbral_m=0.02, fraccion=0.05):
     trozo = serie[i:j + 1]
     signo = "sube" if trozo[np.argmax(np.abs(trozo))] > 0 else "baja"
     return float(t[i]), signo, float(serie.max()), float(serie.min())
+
+
+# ---------------------------------------------------------------------------
+# Escenario completo de una localidad (para comparar dos eventos)
+# ---------------------------------------------------------------------------
+def calcular_escenario(evento, localidad, raiz_datos, fuente="falla finita", mu_somero=10e9,
+                       mu_profundo=40e9, z1=5.0, z2=20.0, paso=1 / 30, nu=0.25, pleamar_m=None,
+                       archivo_campos="", destino=None, niveles=None, instantes_s=(0, 120, 300, 600, 1200)):
+    """
+    Corre toda la cadena de la práctica para un evento y una localidad y devuelve un
+    diccionario con los campos, el perfil, el modelo 1D y un resumen de cifras.
+    """
+    import os
+    from . import datos as _datos
+    from .eventos import LOCALIDADES, EVENTOS
+    from .analisis import malla, interpolar_malla
+    from .superficie import aporte_horizontal, filtro_kajiura
+    from .fuentes import reescalar_por_rigidez
+
+    if localidad not in LOCALIDADES[evento]:
+        raise ValueError(f"'{localidad}' no es una localidad de {evento}. Opciones: {list(LOCALIDADES[evento])}")
+    la0, lo0 = LOCALIDADES[evento][localidad]
+    D = _datos.cargar_evento(evento, raiz_datos)
+    meta, ff = D["meta"], D["falla_finita"]
+    blon, blat, bz = D["batimetria"]
+    if ff is None:
+        raise RuntimeError(f"{evento} no tiene falla finita en el repositorio.")
+    F = ff if fuente == "falla finita" else reescalar_por_rigidez(
+        ff, mu_somero=mu_somero, mu_profundo=mu_profundo, z1=z1, z2=z2)
+
+    # campos regionales
+    if archivo_campos:
+        c = np.load(archivo_campos)
+        lon, lat, z, uz, eta0 = c["lon"], c["lat"], c["z_topo"], c["uz"], c["eta0"]
+    else:
+        ext = F.extension(1.5)
+        ext = (min(ext[0], lo0 - 0.5), max(ext[1], lo0 + 0.5), min(ext[2], la0 - 0.5), max(ext[3], la0 + 0.5))
+        reg = (max(ext[0], blon.min()), min(ext[1], blon.max()), max(ext[2], blat.min()), min(ext[3], blat.max()))
+        lon, lat = malla(reg, paso)
+        z = interpolar_malla(blon, blat, bz, lon, lat)
+        ue, un, uz = F.desplazamiento(lon, lat, nu)
+        eta0 = filtro_kajiura(uz + aporte_horizontal(ue, un, lon, lat, z), z, lon, lat)
+
+    # Bloque A
+    uz_loc = float(F.desplazamiento(np.array([[lo0]]), np.array([[la0]]), nu)[2][0, 0])
+    clon, clat, cz = _datos.leer_batimetria(os.path.join(D["carpeta"], meta["batimetria_costa"][localidad]))
+    cuz = F.desplazamiento(clon, clat, nu)[2]
+    klon, klat, kuz = uz_en_costa(clon, clat, cz, cuz)
+    e, n = geo_a_km(lon, lat, lo0, la0)
+    cero = np.abs(uz) < 0.02 * np.abs(uz).max()
+    d_bisagra = float(np.hypot(e, n)[cero].min()) if cero.any() else float("nan")
+    niveles = np.round(np.arange(0, 3.01, 0.1), 2) if niveles is None else np.asarray(niveles, float)
+    if pleamar_m is not None:
+        niveles = np.unique(np.append(niveles, float(pleamar_m)))
+    a_antes, a_desp = area_bajo_nivel(clon, clat, cz, cuz, niveles)
+
+    # Bloque B
+    if destino is None:
+        dlo, dla, tierra = elegir_destino(lon, lat, eta0, blon, blat, bz, lo0, la0)
+    else:
+        (dlo, dla), tierra = destino, -1
+    s, plon, plat, d_fuente = perfil_hacia(lo0, la0, dlo, dla, mas_alla_km=150, tierra_km=30)
+    zp = interpolar_malla(blon, blat, bz, plon, plat)
+    ep = np.nan_to_num(interpolar_malla(lon, lat, eta0, plon, plat))
+    up = np.nan_to_num(interpolar_malla(lon, lat, uz, plon, plat))
+    s_costa, i_costa = posicion_costa(s, zp)
+    sm, hm = s[:i_costa + 1], -zp[:i_costa + 1]
+    em = np.where(hm > 0, ep[:i_costa + 1], 0.0)
+    lob = lobulo_principal(sm, em)
+    h_lob = float(np.mean(np.maximum(hm[lob["i0"]:lob["i1"] + 1], 1.0)))
+    lam = 2 * lob["ancho_km"]
+    i50 = int(np.where(hm >= 50)[0].max())
+    s50 = float(sm[i50])
+    t_borde = tiempo_de_viaje(sm, hm, lob["s_fin"], s50) if lob["s_fin"] < s50 else 0.0
+    t_pico = tiempo_de_viaje(sm, hm, lob["s_extremo"], s50) if lob["s_extremo"] < s50 else 0.0
+    k = sm >= lob["s_extremo"]
+    t_acum = np.full_like(sm, np.nan)
+    t_acum[k] = [tiempo_de_viaje(sm, hm, lob["s_extremo"], x) for x in sm[k]]
+    t_final = float(min(3 * 3600, max(t_pico, t_borde) + 3600))
+    mod = onda_larga_1d(sm, hm, em, t_final, registros_km=[s50], instantes_s=instantes_s)
+    uz50 = float(up[i50])
+    serie = mod["series"][0] - uz50
+    t_arr, pol, _, _ = primer_arribo(mod["t"], serie - serie[0])
+    t_sub = float(mod["t"][np.argmax(serie)])
+    sub = float(serie.max())
+
+    r = F.resumen()
+    pleamar_ok = pleamar_m is not None
+    resumen = dict(
+        evento=evento, localidad=localidad, tipo=EVENTOS[evento]["tipo"], fuente=fuente, id_usgs=meta["id_usgs"],
+        Mw=round(F.mw(), 2), slip_max_m=round(r["slip_max_m"], 1), prof_centroide_km=round(r["centroide_prof_km"], 1),
+        eta0_max_m=round(float(eta0.max()), 2), eta0_min_m=round(float(eta0.min()), 2),
+        uz_localidad_m=round(uz_loc, 3), cambio_nivel_relativo_m=round(-uz_loc, 3),
+        uz_costa_min_m=round(float(kuz.min()), 2), uz_costa_max_m=round(float(kuz.max()), 2),
+        fraccion_costa_que_baja=round(float(np.mean(kuz < 0)), 2), distancia_bisagra_km=round(d_bisagra, 1),
+        pleamar_m=pleamar_m,
+        area_bajo_pleamar_antes_km2=round(float(a_antes[niveles == float(pleamar_m)][0]), 2) if pleamar_ok else None,
+        area_bajo_pleamar_despues_km2=round(float(a_desp[niveles == float(pleamar_m)][0]), 2) if pleamar_ok else None,
+        distancia_fuente_km=round(d_fuente), lobulo=lob["signo"], lambda_km=round(lam), h_lobulo_m=round(h_lob),
+        lambda_sobre_h=round(lam * 1e3 / h_lob), celeridad_kmh=round(np.sqrt(G * h_lob) * 3.6),
+        dist_isobata50_costa_km=round(s_costa - s50, 1),
+        t_rayo_borde_min=round(t_borde / 60, 1), t_rayo_extremo_min=round(t_pico / 60, 1),
+        t_primer_movimiento_min=round(t_arr / 60, 1) if t_arr is not None else None,
+        mar_primero={"baja": "se retira", "sube": "sube"}.get(pol, pol),
+        subida_max_m=round(sub, 2), t_subida_max_min=round(t_sub / 60, 1) if sub > 0.05 else None,
+        retiro_max_m=round(float(serie.min()), 2), uz_mareografo_m=round(uz50, 3),
+        subida_sobre_eta0=round(sub / float(eta0.max()), 2) if eta0.max() > 0 else None,
+    )
+    return dict(resumen=resumen, meta=meta, F=F, loc=(lo0, la0),
+                lon=lon, lat=lat, z=z, uz=uz, eta0=eta0,
+                clon=clon, clat=clat, cz=cz, cuz=cuz, costa=(klon, klat, kuz),
+                niveles=niveles, a_antes=a_antes, a_desp=a_desp,
+                s=s, plon=plon, plat=plat, zp=zp, ep=ep, up=up, s_costa=s_costa, sm=sm, hm=hm, em=em,
+                lob=lob, s50=s50, t_acum=t_acum, mod=mod, serie=serie, carpeta=D["carpeta"], destino=(dlo, dla))

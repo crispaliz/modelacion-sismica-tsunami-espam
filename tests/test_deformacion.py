@@ -143,3 +143,16 @@ def test_perfil_hacia_y_costa():
     z = np.where(s < -5, -100.0, 10.0)
     sc, ic = esc.posicion_costa(s, z)
     assert sc < -5 and z[ic] < 0
+
+
+def test_comparar_dos_escenarios():
+    import os
+    from deformacion import comparar as cmp
+    raiz = os.path.join(os.path.dirname(__file__), "..", "datos", "eventos")
+    A = cmp.calcular(raiz, "Pedernales 2016", "Pedernales")
+    B = cmp.calcular(raiz, "Samoa 2009", "Apia")
+    assert A["uz_loc"] > 0 and B["mar_primero"] == "se retira"
+    assert B["t_pico"] > A["t_pico"]
+    txt = cmp.lectura_guiada(A, B)
+    assert "Semejanzas" in txt and "Diferencias" in txt and "Unidad 3" in txt
+    assert cmp.tabla(A, B).shape[1] == 2
