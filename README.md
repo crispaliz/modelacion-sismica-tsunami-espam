@@ -26,6 +26,10 @@ En el cuaderno del Capítulo 1, el evento y la localidad se eligen en **menús d
 | Guía | Contenido |
 |---|---|
 | [`guias/Capitulo2_guia_y_rubrica.md`](guias/Capitulo2_guia_y_rubrica.md) | Capítulo 2: propósito, pasos, estructura del informe, evaluación formativa y sumativa, rúbrica (incluido el criterio de resolución de problemas complejos) y errores frecuentes |
+| [`guias/U2_S2.1_guia_practica_Pasos_P-1.md`](guias/U2_S2.1_guia_practica_Pasos_P-1.md) | Guía de práctica S2.1: cuaderno del Capítulo 2, entorno, datos del grupo, predicción (Paso P) y Pasos 0–1 |
+| [`guias/U2_S2.2_guia_practica_Pasos_2-4.md`](guias/U2_S2.2_guia_practica_Pasos_2-4.md) | Guía de práctica S2.2: uniforme frente a falla finita, rigidez (Decisión 1) y cinemática (Pasos 2–4); base del trabajo formativo |
+| [`guias/U2_S2.3_guia_practica_Pasos_5-9.md`](guias/U2_S2.3_guia_practica_Pasos_5-9.md) | Guía de práctica S2.3: η0, validación, sensibilidad, predicción frente a modelo y exportación (Pasos 5–9), con el artículo de Goda et al. (2014) |
+| [`guias/U2_S2.4_guia_practica_Practica2.md`](guias/U2_S2.4_guia_practica_Practica2.md) | Guía de práctica S2.4: Práctica 2, dos escenarios de deformación y lo que verá la costa |
 
 ## Datos
 
