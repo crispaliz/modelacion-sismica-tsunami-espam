@@ -39,6 +39,8 @@ En el cuaderno del Capítulo 1, el evento y la localidad se eligen en **menús d
 | [`guias/U3_S3.3_guia_practica_runup_y_mecanismos.md`](guias/U3_S3.3_guia_practica_runup_y_mecanismos.md) | Guía de práctica S3.3: rotura y run-up en una playa ideal; sismo frente a deslizamiento y colapso volcánico hipotéticos |
 | [`guias/U3_S3.4_guia_practica_integracion.md`](guias/U3_S3.4_guia_practica_integracion.md) | Guía de práctica S3.4: caso nuevo sin ayudas, comparación de dos eventos, hoja de estimaciones y búsqueda de errores |
 
+Las guías de la Unidad 3 están también en PDF, en [`guias/pdf/`](guias/pdf/).
+
 ## Datos
 
 Los cuadernos descargan los datos en el momento desde fuentes públicas y gratuitas:
