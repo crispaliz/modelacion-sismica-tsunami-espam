@@ -12,6 +12,7 @@ datos       Descarga y lectura de datos por evento (USGS, ETOPO 2022, Slab2).
 exportar    dtopo/topo de GeoClaw, NetCDF y NPZ para las Unidades 3 y 4.
 eventos     Catálogo de eventos y localidades del curso.
 comparar    Comparación de dos escenarios y lectura guiada.
+propagacion Fundamentos de la propagación: fórmulas, verificación y figuras (Unidad 3, prácticas 3.1 a 3.4).
 escenario   Escenario de la localidad: nivel relativo del mar, tiempo de viaje y onda larga 1D.
 """
 from .okada import okada85
@@ -26,4 +27,4 @@ from .eventos import EVENTOS, LOCALIDADES, PREGUNTA_U2, slug, region_sugerida
 
 from . import escenario
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

@@ -156,3 +156,89 @@ def test_comparar_dos_escenarios():
     txt = cmp.lectura_guiada(A, B)
     assert "Semejanzas" in txt and "Diferencias" in txt and "Unidad 3" in txt
     assert cmp.tabla(A, B).shape[1] == 2
+
+
+# ---------------------------------------------------------------------------
+# Unidad 3 · propagación (prácticas 3.1 a 3.4)
+# ---------------------------------------------------------------------------
+def _oceano(h, paso=1 / 60, ancho=3.0):
+    lon, lat = np.meshgrid(np.arange(-ancho, ancho + paso / 2, paso), np.arange(-ancho, ancho + paso / 2, paso))
+    return lon, lat, h(lon, lat) * np.ones_like(lon)
+
+
+def test_tiempo_minimo_con_fondo_plano():
+    from deformacion import propagacion as p
+    lon, lat, h = _oceano(lambda x, y: 4000.0, ancho=1.5)
+    c = lon.shape[0] // 2
+    T, _ = p.tiempos_minimos(lon, lat, h, c, c)
+    d = np.hypot(*dfm.geo_a_km(lon, lat, 0, 0)) * 1e3
+    m = d > 50e3
+    razon = T[m] * np.sqrt(9.81 * 4000) / d[m]
+    assert razon.min() > 0.99 and razon.max() < 1.025
+
+
+def test_ruta_rapida_no_cruza_tierra():
+    from deformacion import propagacion as p
+    lon, lat, h = _oceano(lambda x, y: np.where((np.abs(x) < 0.02) & (y > -1.0), -10.0, 1000.0), ancho=1.5)
+    f = lon.shape[0] // 2
+    T, pred = p.tiempos_minimos(lon, lat, h, f, f - 30)
+    k = p._camino(pred, f * lon.shape[1] + f + 30, f * lon.shape[1] + f - 30)
+    assert (h.ravel()[k] > 0).all() and lat.ravel()[k].min() < -0.95
+
+
+def test_rayos_cumplen_snell():
+    # fondo que cambia solo con x: sen(θ)/c debe conservarse
+    from deformacion import propagacion as p
+    lon, lat, h = _oceano(lambda x, y: 2500 - 900 * x)
+    R = p.trazar_rayos(lon, lat, h, (0.0, 0.0), (1.5, 0.9), ancho_km=0, suaviza_km=0.1, h_min=300)
+    n = abs(R["fin"][0])
+    x, _ = dfm.km_a_geo(R["X"][:n, 0], R["Y"][:n, 0], 0, 0)
+    q = np.sin(R["TH"][:n, 0]) / np.sqrt(2500 - 900 * x)
+    assert np.allclose(q, q[0], rtol=0.01)
+
+
+def test_formulas_de_propagacion():
+    from deformacion import propagacion as p
+    assert np.isclose(p.celeridad_completa(500e3, 1000), p.celeridad(1000), rtol=1e-3)
+    h = p.profundidad_limite(0.5, 4000, 1.2)
+    assert np.isclose(p.green(0.5, 4000, h, 1.2) / h, 0.1)
+
+
+def test_valores_de_la_practica3_completos():
+    from deformacion import propagacion as p
+    V = p.leer_valores(os.path.join(os.path.dirname(__file__), ".."))
+    assert {(v["evento"], v["localidad"]) for v in V} == \
+        {(e, l) for e in dfm.EVENTOS for l in dfm.LOCALIDADES[e]}
+    for v in V:
+        s = p.caso(V, v["evento"], v["localidad"])["sol"]
+        assert np.isclose(v["perfil"]["s_km"][-1], v["datos"]["L_km"], atol=0.6)
+        assert all(np.isfinite(s[k]) and s[k] >= 0 for k in p.MAGNITUDES)
+    assert set(p.CONTRASTE) == set(dfm.EVENTOS)
+
+
+def test_casos_de_apoyo_y_registro(tmp_path):
+    from deformacion import propagacion as p
+    V = p.leer_valores(os.path.join(os.path.dirname(__file__), ".."))
+    for v in V:
+        propio = (v["evento"], v["localidad"])
+        for runup in (False, True):
+            E, K = p.casos_de_apoyo(V, *propio, runup=runup)
+            claves = {(c["evento"], c["localidad"]) for c in (E, K)}
+            assert len(claves) == 2 and propio not in claves
+        if runup:                                   # el caso por completar usa la otra ley
+            assert E["sol"]["rompe"] != K["sol"]["rompe"]
+        r = p.caso(V, *propio)
+        for pasos in (p.pasos_arribo(r), p.pasos_altura(r), p.pasos_runup(r)):
+            assert len(p.tabla_pasos(pasos).split("\n")) == len(pasos) + 2
+            assert p.tabla_pasos(pasos, faltan=2).count("les toca") == 2
+    t = p.verificar(r["sol"], Kr=r["sol"]["Kr"])
+    ruta, reg = p.guardar_registro(str(tmp_path), "3.2", "Grupo 1", r, "ok", t, t)
+    assert os.path.exists(ruta) and len(reg) == 2
+
+
+def test_refuerzo_y_lineas():
+    from deformacion import propagacion as p
+    assert np.isclose(p.REFUERZO["x_h"][1], 4077, atol=2)
+    assert (p.comprobar(**{k: v[1] for k, v in p.REFUERZO.items()})["Resultado"] == "✔ correcto").all()
+    marcas = {k: "error" if v[0] else "bien" for k, v in p.LINEAS.items()}
+    assert p.revisar_lineas(**marcas).count("✔") == 5
